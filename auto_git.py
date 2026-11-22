@@ -11,7 +11,7 @@ from watchdog.events import FileSystemEventHandler
 
 PROJECT_DIR = Path(r"D:\Projects\Beyond the fall")
 
-DEBOUNCE_SECONDS = 5
+DEBOUNCE_SECONDS = 1
 POLL_INTERVAL = 1
 
 COMMIT_PREFIX = "auto: update"
