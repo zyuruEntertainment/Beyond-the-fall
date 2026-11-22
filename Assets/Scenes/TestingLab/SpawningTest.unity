@@ -129,7 +129,7 @@ GameObject:
   m_Component:
   - component: {fileID: 248743900}
   - component: {fileID: 248743899}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Grid
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -233,7 +233,7 @@ GameObject:
   - component: {fileID: 1473979168}
   - component: {fileID: 1473979167}
   - component: {fileID: 1473979169}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Rock
   m_TagString: Untagged
   m_Icon: {fileID: 0}
