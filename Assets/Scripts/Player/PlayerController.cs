@@ -1,3 +1,4 @@
+
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -7,7 +8,22 @@ public class PlayerController : MonoBehaviour
 {
     [Header("Movement")]
     public float moveSpeed = 5f;
+    public float groundAcceleration = 30f;
+    public float groundDeceleration = 12f;
     public float jumpForce = 10f;
+
+    [Header("Air Movement")]
+    public float airAcceleration = 15f;
+    public float airMaxSpeed = 5f;
+
+    [Header("Landing Push")]
+    public float landingPush = 1.5f;
+    public float landingPushDuration = 0.08f;
+
+    [Header("Monster Knockback")]
+    public float knockbackForceX = 8f;
+    public float knockbackForceY = 5f;
+    public float knockbackDuration = 0.2f;
 
     [Header("Ground Check")]
     public Transform groundCheck;
@@ -28,14 +44,24 @@ public class PlayerController : MonoBehaviour
     public float walkFPS = 10f;
     public float attackDuration = 0.3f;
 
+    [Header("Projectile")]
+    public ProjectileAttack projectileAttack;
+
     private Rigidbody2D rb;
 
     private bool isGrounded;
+    private bool wasGrounded;
     private bool isAttacking;
+    private bool isKnockedBack;
 
     private float moveInput;
     private float animationTimer;
+    private float landingPushTimer;
+
     private int currentFrame;
+
+    private HashSet<Collider2D> contactedMonsters =
+        new HashSet<Collider2D>();
 
     private enum AnimationState
     {
@@ -56,16 +82,26 @@ public class PlayerController : MonoBehaviour
 
         rb.freezeRotation = true;
 
+        if (projectileAttack != null)
+            projectileAttack.spriteRenderer = spriteRenderer;
+
         PlayAnimation(AnimationState.Idle);
     }
 
     void Update()
     {
         ReadInput();
+
         CheckGround();
+
+        HandleLanding();
+
         HandleJump();
+
         HandleAttack();
+
         HandleFacing();
+
         UpdateAnimation();
     }
 
@@ -78,35 +114,28 @@ public class PlayerController : MonoBehaviour
 
         if (Keyboard.current.aKey.isPressed ||
             Keyboard.current.leftArrowKey.isPressed)
+        {
             moveInput -= 1f;
+        }
 
         if (Keyboard.current.dKey.isPressed ||
             Keyboard.current.rightArrowKey.isPressed)
+        {
             moveInput += 1f;
+        }
     }
 
     void FixedUpdate()
     {
-        if (!isAttacking)
-        {
-            rb.linearVelocity = new Vector2(
-                moveInput * moveSpeed,
-                rb.linearVelocity.y
-            );
-        }
-        else
-        {
-            rb.linearVelocity = new Vector2(
-                0f,
-                rb.linearVelocity.y
-            );
-        }
+        HandleMovement();
     }
 
     void CheckGround()
     {
         if (groundCheck == null)
             return;
+
+        wasGrounded = isGrounded;
 
         isGrounded = Physics2D.OverlapCircle(
             groundCheck.position,
@@ -115,8 +144,30 @@ public class PlayerController : MonoBehaviour
         ) != null;
     }
 
+    void HandleLanding()
+    {
+        if (isGrounded && !wasGrounded &&
+            !isAttacking && !isKnockedBack)
+        {
+            float direction = Mathf.Sign(rb.linearVelocity.x);
+
+            if (direction != 0f)
+            {
+                rb.linearVelocity = new Vector2(
+                    rb.linearVelocity.x + direction * landingPush,
+                    rb.linearVelocity.y
+                );
+
+                landingPushTimer = landingPushDuration;
+            }
+        }
+    }
+
     void HandleJump()
     {
+        if (isKnockedBack)
+            return;
+
         if (Keyboard.current == null)
             return;
 
@@ -135,6 +186,9 @@ public class PlayerController : MonoBehaviour
 
     void HandleAttack()
     {
+        if (isKnockedBack)
+            return;
+
         if (Mouse.current == null)
             return;
 
@@ -156,6 +210,15 @@ public class PlayerController : MonoBehaviour
 
         spriteRenderer.sprite = attackSprites[0];
 
+        if (projectileAttack != null)
+        {
+            projectileAttack.Shoot();
+        }
+        else
+        {
+            Debug.LogError("[Player] ProjectileAttack belum dihubungkan!");
+        }
+
         yield return new WaitForSeconds(attackDuration);
 
         isAttacking = false;
@@ -163,10 +226,126 @@ public class PlayerController : MonoBehaviour
 
     void HandleFacing()
     {
-        if (moveInput != 0 && !isAttacking)
+        if (moveInput != 0 && !isAttacking && !isKnockedBack)
         {
             spriteRenderer.flipX = moveInput < 0;
         }
+    }
+
+    void HandleMovement()
+    {
+        if (isKnockedBack)
+            return;
+
+        float velocityX = rb.linearVelocity.x;
+
+        if (isGrounded && landingPushTimer > 0f)
+        {
+            landingPushTimer -= Time.fixedDeltaTime;
+            return;
+        }
+
+        if (isAttacking)
+        {
+            if (isGrounded)
+            {
+                velocityX = Mathf.MoveTowards(
+                    velocityX,
+                    0f,
+                    groundDeceleration * Time.fixedDeltaTime
+                );
+            }
+
+            rb.linearVelocity = new Vector2(
+                velocityX,
+                rb.linearVelocity.y
+            );
+
+            return;
+        }
+
+        if (isGrounded)
+        {
+            float targetSpeed = moveInput * moveSpeed;
+
+            float accelerationRate = moveInput != 0f
+                ? groundAcceleration
+                : groundDeceleration;
+
+            velocityX = Mathf.MoveTowards(
+                velocityX,
+                targetSpeed,
+                accelerationRate * Time.fixedDeltaTime
+            );
+        }
+        else
+        {
+            if (moveInput != 0f)
+            {
+                float targetSpeed = moveInput * airMaxSpeed;
+
+                velocityX = Mathf.MoveTowards(
+                    velocityX,
+                    targetSpeed,
+                    airAcceleration * Time.fixedDeltaTime
+                );
+            }
+        }
+
+        rb.linearVelocity = new Vector2(
+            velocityX,
+            rb.linearVelocity.y
+        );
+    }
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (collision.transform.root.CompareTag("Monster"))
+        {
+            Collider2D monsterCollider = collision.collider;
+
+            if (contactedMonsters.Add(monsterCollider))
+            {
+                ApplyKnockback(collision.transform.root.position);
+            }
+        }
+    }
+
+    void OnCollisionExit2D(Collision2D collision)
+    {
+        if (collision.transform.root.CompareTag("Monster"))
+        {
+            contactedMonsters.Remove(collision.collider);
+        }
+    }
+
+    void ApplyKnockback(Vector2 monsterPosition)
+    {
+        if (isKnockedBack)
+            return;
+
+        float direction =
+            Mathf.Sign(transform.position.x - monsterPosition.x);
+
+        if (direction == 0f)
+            direction = spriteRenderer.flipX ? 1f : -1f;
+
+        rb.linearVelocity = new Vector2(
+            direction * knockbackForceX,
+            knockbackForceY
+        );
+
+        StartCoroutine(KnockbackRoutine());
+    }
+
+    IEnumerator KnockbackRoutine()
+    {
+        isKnockedBack = true;
+        landingPushTimer = 0f;
+
+        yield return new WaitForSeconds(knockbackDuration);
+
+        isKnockedBack = false;
     }
 
     void UpdateAnimation()
@@ -174,11 +353,11 @@ public class PlayerController : MonoBehaviour
         if (isAttacking)
             return;
 
-        if (!isGrounded)
+        if (!isGrounded || isKnockedBack)
         {
             PlayAnimation(AnimationState.Jump);
         }
-        else if (Mathf.Abs(moveInput) > 0.1f)
+        else if (Mathf.Abs(rb.linearVelocity.x) > 0.1f)
         {
             PlayAnimation(AnimationState.Walk);
         }
