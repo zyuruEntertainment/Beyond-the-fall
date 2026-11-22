@@ -276,7 +276,7 @@ GameObject:
   - component: {fileID: 6086646103729461655}
   m_Layer: 0
   m_Name: Player
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 2800000, guid: d1ec395c59332f84bbd0a3ad8560efc5, type: 3}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -377,7 +377,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   moveSpeed: 5
+  groundAcceleration: 30
+  groundDeceleration: 12
   jumpForce: 10
+  airAcceleration: 15
+  airMaxSpeed: 5
+  landingPush: 1.5
+  landingPushDuration: 0.08
+  knockbackForceX: 8
+  knockbackForceY: 5
+  knockbackDuration: 0.2
   groundCheck: {fileID: 7528928306247038646}
   groundRadius: 0.2
   groundLayer:
