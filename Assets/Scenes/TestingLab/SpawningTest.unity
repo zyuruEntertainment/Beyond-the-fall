@@ -164,6 +164,11 @@ Transform:
   - {fileID: 1473979166}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!4 &252018187 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2588105368239419097, guid: 297d764d362ce7c44b128fe308ecf0e2, type: 3}
+  m_PrefabInstance: {fileID: 499028125}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &499028125
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -542,6 +547,56 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 9a06d31512ad28c49928f9c012ab673c, type: 3}
+--- !u!1 &2014398723
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2014398725}
+  - component: {fileID: 2014398724}
+  m_Layer: 0
+  m_Name: POIN
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2014398724
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2014398723}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93ade9e6aa47bc04ab4fd9a4f2dccffd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DistancePrefabSpawner
+  player: {fileID: 252018187}
+  prefabs:
+  - {fileID: 4914898266264536390, guid: 9a06d31512ad28c49928f9c012ab673c, type: 3}
+  spawnPoints:
+  - {fileID: 2014398725}
+  triggerDistance: 5
+--- !u!4 &2014398725
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2014398723}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 37.06375, y: -1.61328, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -549,3 +604,4 @@ SceneRoots:
   - {fileID: 248743900}
   - {fileID: 499028125}
   - {fileID: 1754386512}
+  - {fileID: 2014398725}
