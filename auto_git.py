@@ -9,7 +9,7 @@ from watchdog.events import FileSystemEventHandler
 # CONFIGURATION
 # =========================
 
-PROJECT_DIR = Path(r"D:\Projects\Beyond the fall")
+PROJECT_DIR = Path(r"/home/syamsul_kece/Documents/Projects/Beyond-the-fall")
 
 DEBOUNCE_SECONDS = 1
 POLL_INTERVAL = 1

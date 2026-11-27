@@ -376,10 +376,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 664f95e451f84c849800f078e86ef773, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
-  moveSpeed: 5
+  moveSpeed: 10
   groundAcceleration: 30
   groundDeceleration: 12
-  jumpForce: 10
+  jumpForce: 15
   airAcceleration: 15
   airMaxSpeed: 5
   landingPush: 1.5
