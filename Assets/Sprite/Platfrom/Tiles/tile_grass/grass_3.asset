@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 79bb5b30e49487b5db870d320e59d22b, type: 3}
   m_Name: grass_3
   m_EditorClassIdentifier: Assembly-CSharp::TileData
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 21300000, guid: 8413c7eb67758bb5f8c6a829d18c8917, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Transform:
     e00: 1
