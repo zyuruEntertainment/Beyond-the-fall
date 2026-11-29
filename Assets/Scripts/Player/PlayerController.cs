@@ -93,6 +93,12 @@ public class PlayerController : MonoBehaviour
         if (projectileAttack != null)
             projectileAttack.spriteRenderer = spriteRenderer;
 
+        bubble = GetComponent<BubbleController>();
+        if (bubble == null)
+            bubble = gameObject.AddComponent<BubbleController>();
+
+        bubble.Initialize(this);
+
         PlayAnimation(AnimationState.Idle);
     }
 
