@@ -36,6 +36,11 @@ git_lock = Lock()
 
 last_local_change = 0
 
+# Output state
+idle_displayed = False
+last_local_state = False
+last_remote_state = False
+
 
 # =========================
 # GIT
@@ -73,7 +78,7 @@ def has_local_changes():
     )
 
     if result is None or result.returncode != 0:
-        return False
+        return None
 
     return bool(result.stdout.strip())
 
@@ -86,14 +91,16 @@ def commit_and_push():
 
     print("\n[git] local changes detected")
 
-    # Stage changes
     add = git("add", "-A")
 
     if add is None or add.returncode != 0:
         print("[error] git add failed")
+
+        if add:
+            print(add.stderr)
+
         return False
 
-    # Check staged changes
     staged = git(
         "diff",
         "--cached",
@@ -107,7 +114,6 @@ def commit_and_push():
         print("[git] nothing to commit")
         return True
 
-    # Commit
     timestamp = time.strftime(
         "%Y-%m-%d %H:%M:%S"
     )
@@ -130,7 +136,6 @@ def commit_and_push():
 
     print("[git] commit successful")
 
-    # Push
     print("[git] pushing...")
 
     push = git("push")
@@ -154,8 +159,6 @@ def commit_and_push():
 
 def check_remote():
 
-    print("\n[git] checking remote...")
-
     fetch = git(
         "fetch",
         "--all",
@@ -163,14 +166,14 @@ def check_remote():
     )
 
     if fetch is None or fetch.returncode != 0:
+
         print("[error] fetch failed")
 
         if fetch:
             print(fetch.stderr)
 
-        return
+        return None
 
-    # Get upstream
     upstream = git(
         "rev-parse",
         "--abbrev-ref",
@@ -180,9 +183,8 @@ def check_remote():
 
     if upstream is None or upstream.returncode != 0:
         print("[error] upstream not configured")
-        return
+        return None
 
-    # Compare local and remote
     behind = git(
         "rev-list",
         "--count",
@@ -190,7 +192,7 @@ def check_remote():
     )
 
     if behind is None or behind.returncode != 0:
-        return
+        return None
 
     remote_changes = int(
         behind.stdout.strip() or 0
@@ -199,11 +201,10 @@ def check_remote():
     if remote_changes > 0:
 
         print(
-            f"[git] {remote_changes} remote "
+            f"\n[git] {remote_changes} remote "
             "commit(s) detected"
         )
 
-        # Pull only if remote has new commits
         pull = git(
             "pull",
             "--rebase",
@@ -217,13 +218,13 @@ def check_remote():
             if pull:
                 print(pull.stderr)
 
-            return
+            return None
 
         print("[git] pull successful")
 
-    else:
+        return True
 
-        print("[git] remote is up to date")
+    return False
 
 
 # =========================
@@ -269,11 +270,6 @@ class ProjectWatcher(FileSystemEventHandler):
 
         last_local_change = time.monotonic()
 
-        print(
-            f"[watcher] {event.event_type}: "
-            f"{Path(event.src_path).name}"
-        )
-
 
 # =========================
 # MAIN LOOP
@@ -282,8 +278,10 @@ class ProjectWatcher(FileSystemEventHandler):
 def main():
 
     global last_local_change
+    global idle_displayed
+    global last_local_state
+    global last_remote_state
 
-    # Verify repository
     check = git(
         "rev-parse",
         "--show-toplevel"
@@ -302,7 +300,7 @@ def main():
         raise SystemExit(1)
 
     print("================================")
-    print("       AUTO GIT SYNC")
+    print("         AUTO GIT SYNC")
     print("================================")
     print(f"Project : {PROJECT_DIR}")
     print(f"Interval: {CHECK_INTERVAL}s")
@@ -310,7 +308,6 @@ def main():
     print("Remote  : FETCH + PULL")
     print("================================")
 
-    # Start watcher
     observer = Observer()
 
     handler = ProjectWatcher()
@@ -333,10 +330,20 @@ def main():
 
             try:
 
-                # Priority 1: local changes
-                if has_local_changes():
+                # =====================
+                # CHECK LOCAL
+                # =====================
 
-                    # Wait until changes settle
+                local_changes = has_local_changes()
+
+                if local_changes is None:
+                    time.sleep(CHECK_INTERVAL)
+                    continue
+
+                if local_changes:
+
+                    idle_displayed = False
+
                     elapsed = (
                         time.monotonic()
                         - last_local_change
@@ -348,11 +355,41 @@ def main():
 
                         if success:
                             last_local_change = 0
+                            last_local_state = False
 
-                # Priority 2: remote changes
                 else:
 
-                    check_remote()
+                    last_local_state = False
+
+                    # =====================
+                    # CHECK REMOTE
+                    # =====================
+
+                    remote_changes = check_remote()
+
+                    if remote_changes is None:
+                        idle_displayed = False
+
+                    elif remote_changes:
+
+                        idle_displayed = False
+                        last_remote_state = True
+
+                    else:
+
+                        last_remote_state = False
+
+                        # =====================
+                        # IDLE OUTPUT
+                        # =====================
+
+                        if not idle_displayed:
+
+                            print(
+                                "\n[git] no changes detected"
+                            )
+
+                            idle_displayed = True
 
             finally:
 
