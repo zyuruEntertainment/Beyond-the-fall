@@ -326,6 +326,9 @@ public class PlayerController : MonoBehaviour
 
     void OnCollisionEnter2D(Collision2D collision)
     {
+        if (bubble != null && bubble.IsActive)
+            return;
+
         if (collision.transform.root.CompareTag("Monster"))
         {
             Collider2D monsterCollider = collision.collider;
