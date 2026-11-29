@@ -6,11 +6,15 @@ public class TerrainDetector : MonoBehaviour
     [SerializeField] private Tilemap tilemap;
 
     public TerrainType CurrentTerrain { get; private set; }
+    public bool IsInWater => CurrentTerrain == TerrainType.Water;
 
     private TerrainType previousTerrain;
 
     private void Update()
     {
+        if (tilemap == null)
+            return;
+
         Vector3Int position =
             tilemap.WorldToCell(transform.position);
 
@@ -27,7 +31,7 @@ public class TerrainDetector : MonoBehaviour
 
         if (CurrentTerrain != previousTerrain)
         {
-            if (CurrentTerrain == TerrainType.Water)
+            if (IsInWater)
             {
                 Debug.Log("player sedang berada di air");
             }
