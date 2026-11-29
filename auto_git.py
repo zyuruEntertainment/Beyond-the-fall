@@ -1,18 +1,21 @@
 import subprocess
 import time
+
 from pathlib import Path
-from threading import Timer, Lock
+from threading import Lock
+
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
+
 
 # =========================
 # CONFIGURATION
 # =========================
 
-PROJECT_DIR = Path(r"/home/syamsul_kece/Documents/Projects/Beyond-the-fall")
+PROJECT_DIR = Path(__file__).resolve().parent
 
+CHECK_INTERVAL = 1
 DEBOUNCE_SECONDS = 1
-POLL_INTERVAL = 1
 
 COMMIT_PREFIX = "auto: update"
 
@@ -24,60 +27,203 @@ IGNORE_DIRS = {
     "Logs",
     "obj",
     "bin",
-    ".vs"
+    ".vs",
+    ".venv",
+    "venv"
 }
+
+git_lock = Lock()
+
+last_local_change = 0
+
 
 # =========================
 # GIT
 # =========================
 
 def git(*args):
-    return subprocess.run(
-        ["git", *args],
-        cwd=PROJECT_DIR,
-        capture_output=True,
-        text=True
+
+    try:
+        return subprocess.run(
+            ["git", *args],
+            cwd=PROJECT_DIR,
+            capture_output=True,
+            text=True,
+            timeout=120
+        )
+
+    except subprocess.TimeoutExpired:
+        print("[error] git timeout")
+        return None
+
+    except Exception as error:
+        print(f"[error] {error}")
+        return None
+
+
+# =========================
+# LOCAL CHANGE DETECTION
+# =========================
+
+def has_local_changes():
+
+    result = git(
+        "status",
+        "--porcelain"
     )
 
+    if result is None or result.returncode != 0:
+        return False
+
+    return bool(result.stdout.strip())
+
+
+# =========================
+# COMMIT AND PUSH
+# =========================
 
 def commit_and_push():
-    print("\n[git] checking changes...")
 
-    status = git("status", "--porcelain")
+    print("\n[git] local changes detected")
 
-    if status.returncode != 0:
-        print("[error]", status.stderr)
-        return
-
-    if not status.stdout.strip():
-        print("[git] no changes detected")
-        return
-
+    # Stage changes
     add = git("add", "-A")
 
-    if add.returncode != 0:
-        print("[error]", add.stderr)
-        return
+    if add is None or add.returncode != 0:
+        print("[error] git add failed")
+        return False
 
-    timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
+    # Check staged changes
+    staged = git(
+        "diff",
+        "--cached",
+        "--quiet"
+    )
+
+    if staged is None:
+        return False
+
+    if staged.returncode == 0:
+        print("[git] nothing to commit")
+        return True
+
+    # Commit
+    timestamp = time.strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )
+
     message = f"{COMMIT_PREFIX} ({timestamp})"
 
-    commit = git("commit", "-m", message)
+    commit = git(
+        "commit",
+        "-m",
+        message
+    )
 
-    if commit.returncode != 0:
-        print("[error]", commit.stderr)
-        return
+    if commit is None or commit.returncode != 0:
+        print("[error] commit failed")
+
+        if commit:
+            print(commit.stderr)
+
+        return False
 
     print("[git] commit successful")
 
+    # Push
+    print("[git] pushing...")
+
     push = git("push")
 
-    if push.returncode != 0:
-        print("[error] push failed:")
-        print(push.stderr)
-        return
+    if push is None or push.returncode != 0:
+        print("[error] push failed")
+
+        if push:
+            print(push.stderr)
+
+        return False
 
     print("[git] push successful")
+
+    return True
+
+
+# =========================
+# REMOTE CHANGE DETECTION
+# =========================
+
+def check_remote():
+
+    print("\n[git] checking remote...")
+
+    fetch = git(
+        "fetch",
+        "--all",
+        "--prune"
+    )
+
+    if fetch is None or fetch.returncode != 0:
+        print("[error] fetch failed")
+
+        if fetch:
+            print(fetch.stderr)
+
+        return
+
+    # Get upstream
+    upstream = git(
+        "rev-parse",
+        "--abbrev-ref",
+        "--symbolic-full-name",
+        "@{upstream}"
+    )
+
+    if upstream is None or upstream.returncode != 0:
+        print("[error] upstream not configured")
+        return
+
+    # Compare local and remote
+    behind = git(
+        "rev-list",
+        "--count",
+        "HEAD..@{upstream}"
+    )
+
+    if behind is None or behind.returncode != 0:
+        return
+
+    remote_changes = int(
+        behind.stdout.strip() or 0
+    )
+
+    if remote_changes > 0:
+
+        print(
+            f"[git] {remote_changes} remote "
+            "commit(s) detected"
+        )
+
+        # Pull only if remote has new commits
+        pull = git(
+            "pull",
+            "--rebase",
+            "--autostash"
+        )
+
+        if pull is None or pull.returncode != 0:
+
+            print("[error] pull failed")
+
+            if pull:
+                print(pull.stderr)
+
+            return
+
+        print("[git] pull successful")
+
+    else:
+
+        print("[git] remote is up to date")
 
 
 # =========================
@@ -86,21 +232,27 @@ def commit_and_push():
 
 class ProjectWatcher(FileSystemEventHandler):
 
-    def __init__(self):
-        self.timer = None
-        self.lock = Lock()
-
     def should_ignore(self, path):
+
         try:
-            relative = Path(path).relative_to(PROJECT_DIR)
+
+            relative = Path(path).relative_to(
+                PROJECT_DIR
+            )
+
             return any(
                 part in IGNORE_DIRS
                 for part in relative.parts
             )
+
         except ValueError:
+
             return True
 
     def on_any_event(self, event):
+
+        global last_local_change
+
         if event.is_directory:
             return
 
@@ -115,39 +267,50 @@ class ProjectWatcher(FileSystemEventHandler):
         }:
             return
 
-        print(f"[watcher] {event.event_type}: {event.src_path}")
+        last_local_change = time.monotonic()
 
-        with self.lock:
-            if self.timer:
-                self.timer.cancel()
-
-            self.timer = Timer(
-                DEBOUNCE_SECONDS,
-                commit_and_push
-            )
-
-            self.timer.start()
+        print(
+            f"[watcher] {event.event_type}: "
+            f"{Path(event.src_path).name}"
+        )
 
 
 # =========================
-# MAIN
+# MAIN LOOP
 # =========================
 
-if __name__ == "__main__":
+def main():
 
-    if not (PROJECT_DIR / ".git").exists():
-        print("[error] project is not a git repository")
+    global last_local_change
+
+    # Verify repository
+    check = git(
+        "rev-parse",
+        "--show-toplevel"
+    )
+
+    if check is None or check.returncode != 0:
+        print("[error] not a git repository")
+        raise SystemExit(1)
+
+    actual_root = Path(
+        check.stdout.strip()
+    ).resolve()
+
+    if actual_root != PROJECT_DIR.resolve():
+        print("[error] script must be in project root")
         raise SystemExit(1)
 
     print("================================")
-    print("       AUTO GIT WATCHER")
+    print("       AUTO GIT SYNC")
     print("================================")
-    print(f"Project: {PROJECT_DIR}")
-    print(f"Debounce: {DEBOUNCE_SECONDS}s")
-    print("Status: RUNNING")
-    print("Press CTRL+C to stop")
+    print(f"Project : {PROJECT_DIR}")
+    print(f"Interval: {CHECK_INTERVAL}s")
+    print("Local   : COMMIT + PUSH")
+    print("Remote  : FETCH + PULL")
     print("================================")
 
+    # Start watcher
     observer = Observer()
 
     handler = ProjectWatcher()
@@ -161,11 +324,55 @@ if __name__ == "__main__":
     observer.start()
 
     try:
+
         while True:
-            time.sleep(POLL_INTERVAL)
+
+            if not git_lock.acquire(blocking=False):
+                time.sleep(CHECK_INTERVAL)
+                continue
+
+            try:
+
+                # Priority 1: local changes
+                if has_local_changes():
+
+                    # Wait until changes settle
+                    elapsed = (
+                        time.monotonic()
+                        - last_local_change
+                    )
+
+                    if elapsed >= DEBOUNCE_SECONDS:
+
+                        success = commit_and_push()
+
+                        if success:
+                            last_local_change = 0
+
+                # Priority 2: remote changes
+                else:
+
+                    check_remote()
+
+            finally:
+
+                git_lock.release()
+
+            time.sleep(CHECK_INTERVAL)
 
     except KeyboardInterrupt:
-        observer.stop()
-        print("\n[watcher] stopped")
 
-    observer.join()
+        print("\n[system] stopping...")
+
+        observer.stop()
+        observer.join()
+
+        print("[system] stopped")
+
+
+# =========================
+# ENTRY POINT
+# =========================
+
+if __name__ == "__main__":
+    main()
