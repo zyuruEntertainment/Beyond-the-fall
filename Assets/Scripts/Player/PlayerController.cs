@@ -147,24 +147,27 @@ public class PlayerController : MonoBehaviour
         if (isKnockedBack || Keyboard.current == null)
             return;
 
-        if (Keyboard.current.spaceKey.wasPressedThisFrame &&
-            isGrounded &&
-            !isAttacking)
+        bool jumpPressed =
+            Keyboard.current.spaceKey.wasPressedThisFrame;
+
+        bool inWater = terrainDetector != null &&
+            terrainDetector.IsInWater;
+
+        if (jumpPressed && !isAttacking)
         {
-            float horizontalVelocity = moveInput != 0f
-                ? rb.linearVelocity.x
-                : 0f;
-
-            rb.linearVelocity = new Vector2(
-                horizontalVelocity,
-                jumpForce * (
-                    terrainDetector != null && terrainDetector.IsInWater
+            if (isGrounded || inWater)
+            {
+                float jumpMultiplier = inWater
                     ? waterMultiplier
-                    : 1f
-                )
-            );
+                    : 1f;
 
-            isGrounded = false;
+                rb.linearVelocity = new Vector2(
+                    rb.linearVelocity.x,
+                    jumpForce * jumpMultiplier
+                );
+
+                isGrounded = false;
+            }
         }
     }
 
