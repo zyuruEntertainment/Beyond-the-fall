@@ -275,6 +275,7 @@ GameObject:
   - component: {fileID: 740525126887361680}
   - component: {fileID: 6086646103729461655}
   - component: {fileID: 4353698823843752702}
+  - component: {fileID: 1959202728187977709}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -447,6 +448,37 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TerrainDetector
   tilemap: {fileID: 0}
   target: {fileID: 2588105368239419097}
+--- !u!114 &1959202728187977709
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2922009057680051687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d38496e329e800004b81ce82a09cae78, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BubbleController
+  appearanceSprites: []
+  appearanceFPS: 8
+  activeSprite: {fileID: 0}
+  bubbleColliderSize: {x: 1, y: 1}
+  bubbleColliderOffset: {x: 0, y: 0}
+  bubbleGroundRadius: 0.5
+  bubbleGroundCheckOffset: -0.5
+  bubbleMoveSpeed: 5
+  bubbleAirMoveSpeed: 5
+  groundAcceleration: 20
+  airAcceleration: 10
+  groundBounceForce: 10
+  groundBounceAccel: 3
+  groundBounceThreshold: 0.1
+  bounceLockDuration: 0.1
+  stompBounceForce: 10
+  knockbackForceX: 8
+  knockbackForceY: 5
+  knockbackDuration: 0.2
 --- !u!1 &5318653869261115581
 GameObject:
   m_ObjectHideFlags: 0
