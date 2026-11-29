@@ -172,6 +172,9 @@ public class PlayerController : MonoBehaviour
         if (isKnockedBack || Keyboard.current == null)
             return;
 
+        if (bubble != null && bubble.IsActive)
+            return;
+
         bool jumpPressed = Keyboard.current.spaceKey.wasPressedThisFrame;
 
         bool inWater = terrainDetector != null &&
