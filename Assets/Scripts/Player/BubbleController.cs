@@ -68,7 +68,6 @@ public class BubbleController : MonoBehaviour
     private HashSet<Collider2D> processedMonsters = new HashSet<Collider2D>();
 
     private float summonTimer = 0f;
-    private int summonFrame = 0;
 
     private bool hasBouncedThisContact = false;
 
