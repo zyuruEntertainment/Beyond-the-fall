@@ -18,5 +18,10 @@ public class TerrainDetector : MonoBehaviour
         {
             CurrentTerrain = data.terrainType;
         }
+
+        if (detector.CurrentTerrain == TerrainType.Water)
+        {
+            Debug.Log("player sedang berada di air");
+        }
     }
 }
