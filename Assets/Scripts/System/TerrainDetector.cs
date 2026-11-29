@@ -4,6 +4,7 @@ using UnityEngine.Tilemaps;
 public class TerrainDetector : MonoBehaviour
 {
     [SerializeField] private Tilemap tilemap;
+    [SerializeField] private TerrainDetector detector;
 
     public TerrainType CurrentTerrain { get; private set; }
 
