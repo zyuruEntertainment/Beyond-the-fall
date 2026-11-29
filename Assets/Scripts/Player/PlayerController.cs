@@ -74,6 +74,12 @@ public class PlayerController : MonoBehaviour
 
     private AnimationState currentState;
 
+    public float MoveInput => moveInput;
+
+    public TerrainDetector TerrainDetectorRef => terrainDetector;
+
+    public void OnBubbleBroken() { }
+
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
