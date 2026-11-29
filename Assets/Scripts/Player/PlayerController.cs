@@ -426,4 +426,22 @@ public class PlayerController : MonoBehaviour
             groundRadius
         );
     }
+    
+    void HandleWaterPhysics()
+    {
+        bool inWater = terrainDetector != null &&
+            terrainDetector.IsInWater;
+
+        rb.gravityScale = inWater
+            ? normalGravity * waterMultiplier
+            : normalGravity;
+
+        // Kurangi momentum sekali ketika memasuki air
+        if (inWater && !wasInWater)
+        {
+            rb.linearVelocity *= waterMultiplier;
+        }
+
+        wasInWater = inWater;
+    }
 }
