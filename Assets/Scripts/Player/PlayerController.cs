@@ -62,6 +62,8 @@ public class PlayerController : MonoBehaviour
     private HashSet<Collider2D> contactedMonsters =
         new HashSet<Collider2D>();
 
+    private BubbleController bubble;
+
     private enum AnimationState
     {
         Idle,
