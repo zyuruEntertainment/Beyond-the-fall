@@ -106,9 +106,20 @@ public class PlayerController : MonoBehaviour
     {
         ReadInput();
 
-        CheckGround();
+        if (bubble != null &&
+            bubble.State == BubbleState.None &&
+            Mouse.current != null &&
+            Mouse.current.rightButton.wasPressedThisFrame)
+        {
+            bubble.StartSummon();
+        }
 
-        HandleWaterPhysics();
+        if (bubble == null || !bubble.IsActive)
+        {
+            CheckGround();
+
+            HandleWaterPhysics();
+        }
 
         HandleJump();
 
