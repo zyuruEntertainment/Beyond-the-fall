@@ -155,7 +155,6 @@ public class BubbleController : MonoBehaviour
 
         state = BubbleState.Summoning;
         summonTimer = 0f;
-        summonFrame = 0;
 
         if (bubbleVisual != null)
         {
