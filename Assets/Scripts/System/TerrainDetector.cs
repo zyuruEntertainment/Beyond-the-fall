@@ -7,6 +7,8 @@ public class TerrainDetector : MonoBehaviour
 
     public Transform target;
 
+    public Tilemap TilemapRef => tilemap;
+
     public TerrainType CurrentTerrain { get; private set; }
     public bool IsInWater => CurrentTerrain == TerrainType.Water;
 
