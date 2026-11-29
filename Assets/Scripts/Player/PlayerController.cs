@@ -242,13 +242,18 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
+        float multiplier = terrainDetector != null &&
+            terrainDetector.IsInWater
+            ? waterMultiplier
+            : 1f;
+
         if (isGrounded)
         {
-            float targetSpeed = moveInput * moveSpeed;
+            float targetSpeed = moveInput * moveSpeed * multiplier;
 
-            float accelerationRate = moveInput != 0f
-                ? groundAcceleration
-                : groundDeceleration;
+            float accelerationRate = (moveInput != 0f
+                                      ? groundAcceleration
+                                      : groundDeceleration) * multiplier;
 
             velocityX = Mathf.MoveTowards(
                 velocityX,
@@ -260,12 +265,12 @@ public class PlayerController : MonoBehaviour
         {
             if (moveInput != 0f)
             {
-                float targetSpeed = moveInput * airMaxSpeed;
+                float targetSpeed = moveInput * airMaxSpeed * multiplier;
 
                 velocityX = Mathf.MoveTowards(
                     velocityX,
                     targetSpeed,
-                    airAcceleration * Time.fixedDeltaTime
+                    airAcceleration * multiplier * Time.fixedDeltaTime
                 );
             }
         }
