@@ -7,6 +7,8 @@ public class TerrainDetector : MonoBehaviour
 
     public TerrainType CurrentTerrain { get; private set; }
 
+    private TerrainType previousTerrain;
+
     private void Update()
     {
         Vector3Int position =
@@ -23,9 +25,14 @@ public class TerrainDetector : MonoBehaviour
             CurrentTerrain = TerrainType.Ground;
         }
 
-        if (CurrentTerrain == TerrainType.Water)
+        if (CurrentTerrain != previousTerrain)
         {
-            Debug.Log("player sedang berada di air");
+            if (CurrentTerrain == TerrainType.Water)
+            {
+                Debug.Log("player sedang berada di air");
+            }
+
+            previousTerrain = CurrentTerrain;
         }
     }
 }
