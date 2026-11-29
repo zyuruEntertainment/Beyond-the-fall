@@ -1,4 +1,3 @@
-
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -8,17 +7,13 @@ public class PlayerController : MonoBehaviour
 {
     [Header("Movement")]
     public float moveSpeed = 5f;
-    public float groundAcceleration = 30f;
-    public float groundDeceleration = 12f;
+    public float groundAcceleration = 20f;
+    public float groundDeceleration = 22f;
     public float jumpForce = 10f;
 
     [Header("Air Movement")]
-    public float airAcceleration = 15f;
+    public float airAcceleration = 10f;
     public float airMaxSpeed = 5f;
-
-    [Header("Landing Push")]
-    public float landingPush = 1.5f;
-    public float landingPushDuration = 0.08f;
 
     [Header("Monster Knockback")]
     public float knockbackForceX = 8f;
@@ -50,13 +45,11 @@ public class PlayerController : MonoBehaviour
     private Rigidbody2D rb;
 
     private bool isGrounded;
-    private bool wasGrounded;
     private bool isAttacking;
     private bool isKnockedBack;
 
     private float moveInput;
     private float animationTimer;
-    private float landingPushTimer;
 
     private int currentFrame;
 
@@ -69,7 +62,7 @@ public class PlayerController : MonoBehaviour
         Walk,
         Jump,
         Attack
-    }
+        }
 
     private AnimationState currentState;
 
@@ -93,8 +86,6 @@ public class PlayerController : MonoBehaviour
         ReadInput();
 
         CheckGround();
-
-        HandleLanding();
 
         HandleJump();
 
@@ -135,8 +126,6 @@ public class PlayerController : MonoBehaviour
         if (groundCheck == null)
             return;
 
-        wasGrounded = isGrounded;
-
         isGrounded = Physics2D.OverlapCircle(
             groundCheck.position,
             groundRadius,
@@ -144,39 +133,21 @@ public class PlayerController : MonoBehaviour
         ) != null;
     }
 
-    void HandleLanding()
-    {
-        if (isGrounded && !wasGrounded &&
-            !isAttacking && !isKnockedBack)
-        {
-            float direction = Mathf.Sign(rb.linearVelocity.x);
-
-            if (direction != 0f)
-            {
-                rb.linearVelocity = new Vector2(
-                    rb.linearVelocity.x + direction * landingPush,
-                    rb.linearVelocity.y
-                );
-
-                landingPushTimer = landingPushDuration;
-            }
-        }
-    }
-
     void HandleJump()
     {
-        if (isKnockedBack)
-            return;
-
-        if (Keyboard.current == null)
+        if (isKnockedBack || Keyboard.current == null)
             return;
 
         if (Keyboard.current.spaceKey.wasPressedThisFrame &&
             isGrounded &&
             !isAttacking)
         {
+            float horizontalVelocity = moveInput != 0f
+                ? rb.linearVelocity.x
+                : 0f;
+
             rb.linearVelocity = new Vector2(
-                rb.linearVelocity.x,
+                horizontalVelocity,
                 jumpForce
             );
 
@@ -216,7 +187,9 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-            Debug.LogError("[Player] ProjectileAttack belum dihubungkan!");
+            Debug.LogError(
+                "[Player] ProjectileAttack belum dihubungkan!"
+            );
         }
 
         yield return new WaitForSeconds(attackDuration);
@@ -226,7 +199,9 @@ public class PlayerController : MonoBehaviour
 
     void HandleFacing()
     {
-        if (moveInput != 0 && !isAttacking && !isKnockedBack)
+        if (moveInput != 0 &&
+            !isAttacking &&
+            !isKnockedBack)
         {
             spriteRenderer.flipX = moveInput < 0;
         }
@@ -238,12 +213,6 @@ public class PlayerController : MonoBehaviour
             return;
 
         float velocityX = rb.linearVelocity.x;
-
-        if (isGrounded && landingPushTimer > 0f)
-        {
-            landingPushTimer -= Time.fixedDeltaTime;
-            return;
-        }
 
         if (isAttacking)
         {
@@ -324,8 +293,9 @@ public class PlayerController : MonoBehaviour
         if (isKnockedBack)
             return;
 
-        float direction =
-            Mathf.Sign(transform.position.x - monsterPosition.x);
+        float direction = Mathf.Sign(
+            transform.position.x - monsterPosition.x
+        );
 
         if (direction == 0f)
             direction = spriteRenderer.flipX ? 1f : -1f;
@@ -341,7 +311,6 @@ public class PlayerController : MonoBehaviour
     IEnumerator KnockbackRoutine()
     {
         isKnockedBack = true;
-        landingPushTimer = 0f;
 
         yield return new WaitForSeconds(knockbackDuration);
 
