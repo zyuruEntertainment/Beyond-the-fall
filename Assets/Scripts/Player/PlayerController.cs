@@ -5,6 +5,12 @@ using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
 {
+    [Header("Water Movement")]
+    [SerializeField] private TerrainDetector terrainDetector;
+    [SerializeField] private float waterMultiplier = 0.5f;
+
+    private float normalGravity;
+    private bool wasInWater;
     [Header("Movement")]
     public float moveSpeed = 5f;
     public float groundAcceleration = 20f;
