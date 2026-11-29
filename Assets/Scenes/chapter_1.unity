@@ -2476,6 +2476,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 740525126887361680, guid: 297d764d362ce7c44b128fe308ecf0e2, type: 3}
+      propertyPath: terrainDetector
+      value: 
+      objectReference: {fileID: 1107635920}
     - target: {fileID: 2588105368239419097, guid: 297d764d362ce7c44b128fe308ecf0e2, type: 3}
       propertyPath: m_LocalPosition.x
       value: -2.8746295
