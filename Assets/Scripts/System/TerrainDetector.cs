@@ -17,8 +17,12 @@ public class TerrainDetector : MonoBehaviour
         if (tilemap == null)
             return;
 
+        Transform activeTarget = target != null
+            ? target
+            : transform;
+
         Vector3Int position =
-            tilemap.WorldToCell(transform.position);
+            tilemap.WorldToCell(activeTarget.position);
 
         TileBase tile = tilemap.GetTile(position);
 
