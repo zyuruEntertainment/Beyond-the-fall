@@ -45,10 +45,6 @@ public class BubbleController : MonoBehaviour
     public float knockbackForceY = 5f;
     public float knockbackDuration = 0.2f;
 
-    [Header("Monster Knockback (monster side)")]
-    public float monsterKnockbackX = 5f;
-    public float monsterKnockbackY = 2f;
-
     private PlayerController player;
     private Rigidbody2D rb;
     private CapsuleCollider2D capsule;
