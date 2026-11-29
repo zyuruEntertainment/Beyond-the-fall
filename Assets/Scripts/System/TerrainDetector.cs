@@ -5,6 +5,8 @@ public class TerrainDetector : MonoBehaviour
 {
     [SerializeField] private Tilemap tilemap;
 
+    public Transform target;
+
     public TerrainType CurrentTerrain { get; private set; }
     public bool IsInWater => CurrentTerrain == TerrainType.Water;
 
