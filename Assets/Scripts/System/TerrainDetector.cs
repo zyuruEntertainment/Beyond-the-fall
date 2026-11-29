@@ -1,14 +1,31 @@
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 public class TerrainDetector : MonoBehaviour
 {
-    private void Start()
-    {
-        Debug.Log("TERRAIN DETECTOR AKTIF!");
-    }
+    [SerializeField] private Tilemap tilemap;
+
+    public TerrainType CurrentTerrain { get; private set; }
 
     private void Update()
     {
-        Debug.Log("UPDATE BERJALAN!");
+        Vector3Int position =
+            tilemap.WorldToCell(transform.position);
+
+        TileBase tile = tilemap.GetTile(position);
+
+        if (tile is TileData data)
+        {
+            CurrentTerrain = data.terrainType;
+        }
+        else
+        {
+            CurrentTerrain = TerrainType.Ground;
+        }
+
+        if (CurrentTerrain == TerrainType.Water)
+        {
+            Debug.Log("player sedang berada di air");
+        }
     }
 }
