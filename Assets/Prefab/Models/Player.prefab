@@ -376,14 +376,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 664f95e451f84c849800f078e86ef773, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
+  terrainDetector: {fileID: 0}
+  waterMultiplier: 0.5
   moveSpeed: 10
   groundAcceleration: 30
   groundDeceleration: 12
   jumpForce: 15
   airAcceleration: 15
   airMaxSpeed: 5
-  landingPush: 1.5
-  landingPushDuration: 0.08
   knockbackForceX: 8
   knockbackForceY: 5
   knockbackDuration: 0.2
