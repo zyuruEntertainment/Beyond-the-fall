@@ -194,7 +194,7 @@ public class MonsterController : MonoBehaviour
         otherMonster.ApplyKnockback(-direction);
     }
 
-    void ApplyKnockback(float direction)
+    public void ApplyKnockback(float direction)
     {
         if (isDead || isKnockedBack)
             return;
