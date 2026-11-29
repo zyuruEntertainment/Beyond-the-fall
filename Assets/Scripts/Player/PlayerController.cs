@@ -94,6 +94,8 @@ public class PlayerController : MonoBehaviour
 
         CheckGround();
 
+        HandleWaterPhysics();
+
         HandleJump();
 
         HandleAttack();
