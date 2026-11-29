@@ -203,6 +203,9 @@ public class PlayerController : MonoBehaviour
         if (isKnockedBack)
             return;
 
+        if (bubble != null && bubble.IsActive)
+            return;
+
         if (Mouse.current == null)
             return;
 
