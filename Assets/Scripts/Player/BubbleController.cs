@@ -94,6 +94,22 @@ public class BubbleController : MonoBehaviour
             originalGroundCheckLocalPos = groundCheck.localPosition;
         originalGravity = rb != null ? rb.gravityScale : 1f;
 
+#if UNITY_EDITOR
+        if ((appearanceSprites == null || appearanceSprites.Count == 0))
+        {
+            appearanceSprites = new List<Sprite>();
+            Sprite s0 = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/object/bubble/bubble0.png");
+            Sprite s1 = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/object/bubble/bubble1.png");
+            Sprite s2 = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/object/bubble/bubble2.png");
+            if (s0 != null) appearanceSprites.Add(s0);
+            if (s1 != null) appearanceSprites.Add(s1);
+            if (s2 != null) appearanceSprites.Add(s2);
+        }
+
+        if (activeSprite == null && appearanceSprites != null && appearanceSprites.Count > 0)
+            activeSprite = appearanceSprites[appearanceSprites.Count - 1];
+#endif
+
         GameObject visualGO = new GameObject("BubbleVisual");
         visualGO.transform.SetParent(transform, false);
         visualGO.transform.localPosition = Vector3.zero;
