@@ -152,6 +152,12 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (bubble != null && bubble.IsActive)
+        {
+            bubble.HandleMovement();
+            return;
+        }
+
         HandleMovement();
     }
 
