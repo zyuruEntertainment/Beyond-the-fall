@@ -157,7 +157,11 @@ public class PlayerController : MonoBehaviour
 
             rb.linearVelocity = new Vector2(
                 horizontalVelocity,
-                jumpForce
+                jumpForce * (
+                    terrainDetector != null && terrainDetector.IsInWater
+                    ? waterMultiplier
+                    : 1f
+                )
             );
 
             isGrounded = false;
