@@ -1,10 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
+using UnityEngine.Tilemaps;
 
 public enum BubbleState
 {
@@ -22,32 +19,35 @@ public class BubbleController : MonoBehaviour
     public Sprite activeSprite;
 
     [Header("Bubble Collider")]
-    public Vector2 bubbleColliderSize = new Vector2(1f, 1f);
+    public Vector2 bubbleColliderSize = new Vector2(4f, 4f);
     public Vector2 bubbleColliderOffset = Vector2.zero;
 
     [Header("Ground Check")]
-    public float bubbleGroundRadius = 0.5f;
-    public float bubbleGroundCheckOffset = -0.5f;
+    public float bubbleGroundRadius = 2f;
+    public float bubbleGroundCheckOffset = -2f;
 
     [Header("Movement")]
-    public float bubbleMoveSpeed = 5f;
-    public float bubbleAirMoveSpeed = 5f;
-    public float groundAcceleration = 20f;
-    public float airAcceleration = 10f;
+    public float bubbleMaxSpeed = 6f;
+    public float rollAcceleration = 30f;
+    public float rollDeceleration = 20f;
+    public float airAcceleration = 15f;
+    public float airMaxSpeed = 5f;
 
     [Header("Ground Bounce")]
-    public float groundBounceForce = 10f;
-    public float groundBounceAccel = 3f;
-    public float groundBounceThreshold = 0.1f;
-    public float bounceLockDuration = 0.1f;
+    public float groundBounceForce = 12f;
+    public float groundBounceAccel = 4f;
+    public float bounceLockDuration = 0.2f;
 
     [Header("Stomp Bounce")]
-    public float stompBounceForce = 10f;
+    public float stompBounceForce = 12f;
 
     [Header("Knockback")]
     public float knockbackForceX = 8f;
     public float knockbackForceY = 5f;
     public float knockbackDuration = 0.2f;
+
+    [Header("Visual Rolling")]
+    public float rollRotationMultiplier = 40f;
 
     private PlayerController player;
     private Rigidbody2D rb;
@@ -82,6 +82,8 @@ public class BubbleController : MonoBehaviour
     private Vector3 originalGroundCheckLocalPos;
     private float originalGravity;
 
+    private bool wasInWater = false;
+
     public void Initialize(PlayerController pc)
     {
         player = pc;
@@ -98,13 +100,13 @@ public class BubbleController : MonoBehaviour
             originalGroundCheckLocalPos = groundCheck.localPosition;
         originalGravity = rb != null ? rb.gravityScale : 1f;
 
-#if UNITY_EDITOR
-        if ((appearanceSprites == null || appearanceSprites.Count == 0))
+        // Load sprites from Resources for build compatibility
+        if (appearanceSprites == null || appearanceSprites.Count == 0)
         {
             appearanceSprites = new List<Sprite>();
-            Sprite s0 = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/object/bubble/bubble0.png");
-            Sprite s1 = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/object/bubble/bubble1.png");
-            Sprite s2 = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/object/bubble/bubble2.png");
+            Sprite s0 = Resources.Load<Sprite>("Bubble/bubble0");
+            Sprite s1 = Resources.Load<Sprite>("Bubble/bubble1");
+            Sprite s2 = Resources.Load<Sprite>("Bubble/bubble2");
             if (s0 != null) appearanceSprites.Add(s0);
             if (s1 != null) appearanceSprites.Add(s1);
             if (s2 != null) appearanceSprites.Add(s2);
@@ -112,11 +114,21 @@ public class BubbleController : MonoBehaviour
 
         if (activeSprite == null && appearanceSprites != null && appearanceSprites.Count > 0)
             activeSprite = appearanceSprites[appearanceSprites.Count - 1];
-#endif
 
         GameObject visualGO = new GameObject("BubbleVisual");
         visualGO.transform.SetParent(transform, false);
         visualGO.transform.localPosition = Vector3.zero;
+
+        // Scale visual to cover player
+        Vector3 playerSize = new Vector3(6.4f, 6.4f, 1f);
+        if (player != null && player.spriteRenderer != null && player.spriteRenderer.sprite != null)
+        {
+            Vector3 sz = player.spriteRenderer.bounds.size;
+            if (sz.x > 0.01f && sz.y > 0.01f)
+                playerSize = sz;
+        }
+        visualGO.transform.localScale = playerSize;
+
         bubbleVisual = visualGO.AddComponent<SpriteRenderer>();
         bubbleVisual.enabled = false;
         bubbleVisual.sortingOrder = 100;
@@ -198,6 +210,17 @@ public class BubbleController : MonoBehaviour
         hasBouncedThisContact = false;
         knockbackTimer = 0f;
         bounceLockTimer = 0f;
+        wasInWater = false;
+
+        CheckGround();
+
+        // Summon bounce if starting on ground
+        if (isGrounded && rb != null)
+        {
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x, groundBounceForce);
+            bounceLockTimer = bounceLockDuration;
+            hasBouncedThisContact = true;
+        }
     }
 
     public void HandleMovement()
@@ -207,19 +230,59 @@ public class BubbleController : MonoBehaviour
 
         bool inWater = terrainDetector != null && terrainDetector.IsInWater;
 
+        // Mode transition handling
+        if (inWater && !wasInWater)
+        {
+            wasInWater = true;
+            if (rb.gravityScale != 0f)
+                rb.gravityScale = 0f;
+        }
+        else if (!inWater && wasInWater)
+        {
+            wasInWater = false;
+            rb.gravityScale = originalGravity;
+        }
+
         if (inWater)
         {
             if (rb.gravityScale != 0f)
                 rb.gravityScale = 0f;
 
-            if (rb.linearVelocity.y != 0f)
-                rb.linearVelocity = new Vector2(rb.linearVelocity.x, 0f);
+            // Maintain surface height
+            if (terrainDetector != null && terrainDetector.TilemapRef != null)
+            {
+                Tilemap tm = terrainDetector.TilemapRef;
+                Vector3Int cell = tm.WorldToCell(transform.position);
+                Vector3 center = tm.GetCellCenterWorld(cell);
+                float surfaceY = center.y + tm.cellSize.y * 0.5f;
+                rb.position = new Vector2(rb.position.x, surfaceY);
+            }
+
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x, 0f);
+
+            // Horizontal movement in water
+            float inputWater = player.MoveInput;
+            float dtWater = Time.fixedDeltaTime;
+            if (inputWater != 0f)
+            {
+                float vx = rb.linearVelocity.x + inputWater * rollAcceleration * dtWater;
+                vx = Mathf.Clamp(vx, -airMaxSpeed, airMaxSpeed);
+                rb.linearVelocity = new Vector2(vx, 0f);
+            }
+            else
+            {
+                float vx = Mathf.MoveTowards(rb.linearVelocity.x, 0f, rollDeceleration * dtWater);
+                rb.linearVelocity = new Vector2(vx, 0f);
+            }
+
+            if (bubbleVisual != null && player.MoveInput != 0f)
+                bubbleVisual.flipX = player.MoveInput < 0f;
+
+            return;
         }
-        else
-        {
-            if (rb.gravityScale != originalGravity)
-                rb.gravityScale = originalGravity;
-        }
+
+        if (rb.gravityScale != originalGravity)
+            rb.gravityScale = originalGravity;
 
         if (knockbackTimer > 0f)
         {
@@ -230,42 +293,53 @@ public class BubbleController : MonoBehaviour
         CheckGround();
 
         float input = player.MoveInput;
+        float dt = Time.fixedDeltaTime;
 
         if (bubbleVisual != null && input != 0f)
             bubbleVisual.flipX = input < 0f;
 
-        float dt = Time.fixedDeltaTime;
-
+        // Rolling movement
         if (isGrounded)
         {
             if (bounceLockTimer > 0f)
             {
                 bounceLockTimer -= dt;
-
-                float vx = rb.linearVelocity.x + input * groundAcceleration * dt;
-                float maxSpeed = bubbleMoveSpeed * 1.5f;
+                float vx = rb.linearVelocity.x + input * rollAcceleration * dt;
+                float maxSpeed = bubbleMaxSpeed * 1.5f;
                 vx = Mathf.Clamp(vx, -maxSpeed, maxSpeed);
                 rb.linearVelocity = new Vector2(vx, rb.linearVelocity.y);
             }
             else
             {
-                float targetSpeed = input * bubbleMoveSpeed;
-                float vx = Mathf.MoveTowards(rb.linearVelocity.x, targetSpeed, groundAcceleration * dt);
-                rb.linearVelocity = new Vector2(vx, rb.linearVelocity.y);
+                if (input != 0f)
+                {
+                    float vx = rb.linearVelocity.x + input * rollAcceleration * dt;
+                    vx = Mathf.Clamp(vx, -bubbleMaxSpeed, bubbleMaxSpeed);
+                    rb.linearVelocity = new Vector2(vx, rb.linearVelocity.y);
+                }
+                else
+                {
+                    float vx = Mathf.MoveTowards(rb.linearVelocity.x, 0f, rollDeceleration * dt);
+                    rb.linearVelocity = new Vector2(vx, rb.linearVelocity.y);
+                }
             }
         }
         else
         {
             if (input != 0f)
             {
-                float targetSpeed = input * (inWater ? bubbleAirMoveSpeed : bubbleMoveSpeed);
-                float vx = Mathf.MoveTowards(rb.linearVelocity.x, targetSpeed, airAcceleration * dt);
+                float vx = rb.linearVelocity.x + input * airAcceleration * dt;
+                vx = Mathf.Clamp(vx, -airMaxSpeed, airMaxSpeed);
                 rb.linearVelocity = new Vector2(vx, rb.linearVelocity.y);
             }
         }
 
-        if (inWater && rb.linearVelocity.y != 0f)
-            rb.linearVelocity = new Vector2(rb.linearVelocity.x, 0f);
+        // Visual rolling
+        if (bubbleVisual != null)
+        {
+            float rotSpeed = -rb.linearVelocity.x * rollRotationMultiplier;
+            bubbleVisual.transform.Rotate(0f, 0f, rotSpeed * dt);
+        }
     }
 
     private void CheckGround()
@@ -290,18 +364,26 @@ public class BubbleController : MonoBehaviour
         if (state != BubbleState.Active)
             return;
 
+        bool inWater = terrainDetector != null && terrainDetector.IsInWater;
+
         if (IsGroundLayer(collision.collider.gameObject.layer))
         {
-            if (!hasBouncedThisContact && rb.linearVelocity.y < -groundBounceThreshold)
+            if (inWater)
+                return;
+
+            if (!hasBouncedThisContact)
             {
-                hasBouncedThisContact = true;
-                bounceLockTimer = bounceLockDuration;
+                if (rb.linearVelocity.y <= 0.1f)
+                {
+                    hasBouncedThisContact = true;
+                    bounceLockTimer = bounceLockDuration;
 
-                float newX = rb.linearVelocity.x;
-                if (player != null && player.MoveInput != 0f)
-                    newX += player.MoveInput * groundBounceAccel;
+                    float newX = rb.linearVelocity.x;
+                    if (player != null && player.MoveInput != 0f)
+                        newX += player.MoveInput * groundBounceAccel;
 
-                rb.linearVelocity = new Vector2(newX, groundBounceForce);
+                    rb.linearVelocity = new Vector2(newX, groundBounceForce);
+                }
             }
 
             return;
@@ -404,6 +486,7 @@ public class BubbleController : MonoBehaviour
         hasBouncedThisContact = false;
         knockbackTimer = 0f;
         bounceLockTimer = 0f;
+        wasInWater = false;
 
         state = BubbleState.None;
 

@@ -125,9 +125,12 @@ public class PlayerController : MonoBehaviour
 
         HandleAttack();
 
-        HandleFacing();
+        if (bubble == null || !bubble.IsActive)
+        {
+            HandleFacing();
 
-        UpdateAnimation();
+            UpdateAnimation();
+        }
     }
 
     void ReadInput()
