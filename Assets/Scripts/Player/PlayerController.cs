@@ -147,8 +147,7 @@ public class PlayerController : MonoBehaviour
         if (isKnockedBack || Keyboard.current == null)
             return;
 
-        bool jumpPressed =
-            Keyboard.current.spaceKey.wasPressedThisFrame;
+        bool jumpPressed = Keyboard.current.spaceKey.wasPressedThisFrame;
 
         bool inWater = terrainDetector != null &&
             terrainDetector.IsInWater;
