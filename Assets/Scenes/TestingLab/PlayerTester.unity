@@ -511,6 +511,22 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1959202728187977709, guid: 297d764d362ce7c44b128fe308ecf0e2, type: 3}
+      propertyPath: appearanceSprites.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 1959202728187977709, guid: 297d764d362ce7c44b128fe308ecf0e2, type: 3}
+      propertyPath: 'appearanceSprites.Array.data[0]'
+      value: 
+      objectReference: {fileID: 6527298236086400766, guid: b76b1edbce8c4852db3345f6040e94bc, type: 3}
+    - target: {fileID: 1959202728187977709, guid: 297d764d362ce7c44b128fe308ecf0e2, type: 3}
+      propertyPath: 'appearanceSprites.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2924118864771949876, guid: c35cbab7d01ab6876aaba66bbc705a23, type: 3}
+    - target: {fileID: 1959202728187977709, guid: 297d764d362ce7c44b128fe308ecf0e2, type: 3}
+      propertyPath: 'appearanceSprites.Array.data[2]'
+      value: 
+      objectReference: {fileID: -3577410830333116246, guid: 686a20712ae0442368d3811d173e99bc, type: 3}
     - target: {fileID: 2588105368239419097, guid: 297d764d362ce7c44b128fe308ecf0e2, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -555,10 +571,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player
       objectReference: {fileID: 0}
-    - target: {fileID: 2922009057680051687, guid: 297d764d362ce7c44b128fe308ecf0e2, type: 3}
-      propertyPath: m_TagString
-      value: Player
-      objectReference: {fileID: 0}
+    - target: {fileID: 4353698823843752702, guid: 297d764d362ce7c44b128fe308ecf0e2, type: 3}
+      propertyPath: tilemap
+      value: 
+      objectReference: {fileID: 967676828}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
